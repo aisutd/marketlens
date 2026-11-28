@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 
 import { getPredictionReasons } from "../services/marketlensApi";
+import {
+  SESSION_EXPIRED_MESSAGE,
+  isSessionError,
+} from "../services/apiClient";
+import SignInAgainLink from "../components/SignInAgainLink";
 import { getScoreBand } from "../constants/scoreBands";
 import InfoDialog from "../components/InfoDialog";
 import OpportunityGauge from "../components/OpportunityGauge";
@@ -572,19 +577,24 @@ function ProductInsights({
             {error}
           </p>
 
-          <button
-            type="button"
-            onClick={(event) => {
-              // The notice goes away while retrying; keep focus where it
-              // was instead of losing it to the page (#86).
-              const notice = event.currentTarget.parentElement;
-              focusSlotAfter(notice.previousElementSibling, notice.parentElement);
-              onRetry();
-            }}
-            className="mt-3 text-sm font-semibold text-primary underline"
-          >
-            Try again
-          </button>
+          {/* A rejected sign-in can't be retried (#88). */}
+          {error === SESSION_EXPIRED_MESSAGE ? (
+            <SignInAgainLink className="mt-3 inline-block text-sm" />
+          ) : (
+            <button
+              type="button"
+              onClick={(event) => {
+                // The notice goes away while retrying; keep focus where it
+                // was instead of losing it to the page (#86).
+                const notice = event.currentTarget.parentElement;
+                focusSlotAfter(notice.previousElementSibling, notice.parentElement);
+                onRetry();
+              }}
+              className="mt-3 text-sm font-semibold text-primary underline"
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
 
@@ -1043,10 +1053,12 @@ export default function Overview({
 
           setReasonsError("");
         }
-      } catch {
+      } catch (err) {
         if (active) {
           setReasonsError(
-            "We couldn't load your product findings. Please try again."
+            isSessionError(err)
+              ? SESSION_EXPIRED_MESSAGE
+              : "We couldn't load your product findings. Please try again."
           );
         }
       } finally {

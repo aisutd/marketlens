@@ -14,6 +14,11 @@ import {
 } from "lucide-react";
 
 import { getPredictionReasons } from "../services/marketlensApi";
+import {
+  SESSION_EXPIRED_MESSAGE,
+  isSessionError,
+} from "../services/apiClient";
+import SignInAgainLink from "../components/SignInAgainLink";
 import { getScoreBand } from "../constants/scoreBands";
 import OpportunityGauge from "../components/OpportunityGauge";
 import { factorInfo } from "../constants/scoreFactors";
@@ -460,10 +465,12 @@ export default function ScoreDetails({
             ),
           });
         }
-      } catch {
+      } catch (err) {
         if (active) {
           setError(
-            "We couldn't load the detailed findings. Please try again."
+            isSessionError(err)
+              ? SESSION_EXPIRED_MESSAGE
+              : "We couldn't load the detailed findings. Please try again."
           );
         }
       } finally {
@@ -601,19 +608,24 @@ export default function ScoreDetails({
                 {error}
               </p>
 
-              <button
-                type="button"
-                onClick={(event) => {
-                  // The notice goes away while retrying; keep focus where
-                  // it was instead of losing it to the page (#86).
-                  const notice = event.currentTarget.parentElement;
-                  focusSlotAfter(notice.previousElementSibling, notice.parentElement);
-                  setRetryCount((count) => count + 1);
-                }}
-                className="mt-4 font-semibold text-primary underline"
-              >
-                Try again
-              </button>
+              {/* A rejected sign-in can't be retried (#88). */}
+              {error === SESSION_EXPIRED_MESSAGE ? (
+                <SignInAgainLink className="mt-4 inline-block" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    // The notice goes away while retrying; keep focus where
+                    // it was instead of losing it to the page (#86).
+                    const notice = event.currentTarget.parentElement;
+                    focusSlotAfter(notice.previousElementSibling, notice.parentElement);
+                    setRetryCount((count) => count + 1);
+                  }}
+                  className="mt-4 font-semibold text-primary underline"
+                >
+                  Try again
+                </button>
+              )}
             </div>
           )}
 

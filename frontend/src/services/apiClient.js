@@ -33,6 +33,15 @@ export class ApiError extends Error {
 // ERROR UTILITIES
 // ========================================
 
+// A 401 means the sign-in token was rejected (expired or revoked). Trying
+// again can't help; signing in again does (#88).
+export const SESSION_EXPIRED_MESSAGE =
+  "Your session has expired. Sign in again to continue.";
+
+export function isSessionError(error) {
+  return error instanceof ApiError && error.kind === "auth";
+}
+
 export function isRetryable(error) {
   return error instanceof ApiError
     ? error.retryable
@@ -185,6 +194,18 @@ export async function requestJson(
     }
 
     return body;
+  }
+
+  // ========================================
+  // SIGN-IN TOKEN REJECTED
+  // ========================================
+
+  if (status === 401) {
+    throw new ApiError(SESSION_EXPIRED_MESSAGE, {
+      kind: "auth",
+      status,
+      retryable: false,
+    });
   }
 
   // ========================================

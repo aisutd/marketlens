@@ -15,6 +15,8 @@ import ApiErrorNotice from "./ApiErrorNotice";
 import { FORECAST_CATEGORIES } from "../constants/forecastCategoryMap";
 import { categoryUsesReviews } from "../constants/reviewCategories";
 import { getForecastProducts } from "../services/forecastingApi";
+import { SESSION_EXPIRED_MESSAGE } from "../services/apiClient";
+import SignInAgainLink from "./SignInAgainLink";
 import { isBlank, parseNumberInput } from "../lib/numberInput";
 import {
   handleRadioGroupKeyDown,
@@ -1228,17 +1230,22 @@ export default function ProductSearch({
                     >
                       <p>{productsError}</p>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCatalogueAttempt(
-                            (previous) => previous + 1
-                          )
-                        }
-                        className="mt-2 font-semibold text-primary underline"
-                      >
-                        Retry loading catalogue
-                      </button>
+                      {/* A rejected sign-in can't be retried (#88). */}
+                      {productsError === SESSION_EXPIRED_MESSAGE ? (
+                        <SignInAgainLink className="mt-2 inline-block" />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCatalogueAttempt(
+                              (previous) => previous + 1
+                            )
+                          }
+                          className="mt-2 font-semibold text-primary underline"
+                        >
+                          Retry loading catalogue
+                        </button>
+                      )}
                     </div>
                   )}
 

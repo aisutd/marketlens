@@ -73,6 +73,17 @@ function isPublic(endpoint) {
 // Every other endpoint needs the signed-in user's Firebase ID token;
 // requestJson then handles the timeout and error messages.
 async function apiRequest(endpoint, options = {}) {
+  // A 401 can mean only that the cached token went stale: fetch a fresh
+  // one and try once more before telling the user to sign in (#88).
+  try {
+    return await send(endpoint, options, false);
+  } catch (error) {
+    if (error?.status !== 401 || isPublic(endpoint)) throw error;
+    return send(endpoint, options, true);
+  }
+}
+
+async function send(endpoint, options, forceRefresh) {
   const headers = new Headers(options.headers);
 
   if (!isPublic(endpoint)) {
@@ -87,7 +98,7 @@ async function apiRequest(endpoint, options = {}) {
 
     headers.set(
       "Authorization",
-      `Bearer ${await user.getIdToken()}`
+      `Bearer ${await user.getIdToken(forceRefresh)}`
     );
   }
 
