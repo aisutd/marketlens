@@ -180,9 +180,24 @@ export default function Header({
 
         {/* NAVIGATION MENU */}
 
+        {/* Close the menu when keyboard focus moves out of it, so the open
+            dropdown can't cover the next control (#90). Only when focus
+            lands somewhere else: with no new target (e.g. Safari, which
+            doesn't focus buttons on click), the outside-press handler
+            above decides. */}
         <div
           ref={menuRef}
           className="relative shrink-0"
+          onBlur={(event) => {
+            const next = event.relatedTarget;
+            if (
+              menuOpen &&
+              next &&
+              !event.currentTarget.contains(next)
+            ) {
+              closeMenu();
+            }
+          }}
         >
 
           {/* MENU BUTTON */}

@@ -32,7 +32,8 @@
     "test:busy-focus": "node --test tests/busy-focus.test.mjs",
     "test:landing-menu": "node --test tests/landing-menu.test.mjs",
     "test:live-results": "node --test tests/live-results.test.mjs",
-    "test:lazy-charts": "node --test tests/lazy-charts.test.mjs"
+    "test:lazy-charts": "node --test tests/lazy-charts.test.mjs",
+    "test:menu-focusout": "node --test tests/menu-focusout.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
