@@ -3,7 +3,8 @@ import { RotateCcw } from "lucide-react";
 
 import { focusSlotAfter } from "../lib/focus";
 
-import { isRetryable } from "../services/apiClient";
+import { isRetryable, isSessionError } from "../services/apiClient";
+import SignInAgainLink from "./SignInAgainLink";
 
 // An API failure, said plainly, with a way to try again when trying
 // again can help. `error` is the thrown error (an ApiError from the
@@ -60,6 +61,14 @@ function Notice({
       <p className="font-semibold">{title}</p>
 
       <p className="mt-1 text-muted-foreground">{message}</p>
+
+      {/* A rejected sign-in: no retry (it would fail the same way), a way
+          to sign in again instead (#88). */}
+      {isSessionError(error) && (
+        <p className="mt-4">
+          <SignInAgainLink />
+        </p>
+      )}
 
       {canRetry && (
         // aria-disabled, not disabled, while retrying, so the button keeps

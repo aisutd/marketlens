@@ -412,11 +412,12 @@ function AppHeader({
 
 // A signed-in user who opens /login or /signup goes on to the page they were
 // sent from, or Discover. While the session check is still running (userId is
-// undefined) the form shows as before.
+// undefined) the form shows as before. When the API rejected the sign-in
+// (#88), "Sign in again" sends `reauth` so the form shows anyway.
 function SignedOutOnly({ userId, children }) {
   const location = useLocation();
 
-  if (userId) {
+  if (userId && !location.state?.reauth) {
     return (
       <Navigate
         to={returnPathFrom(location.state)}

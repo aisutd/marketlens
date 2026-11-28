@@ -22,7 +22,18 @@ async function request(endpoint, options = {}) {
     );
   }
 
-  const token = await user.getIdToken();
+  // A 401 can mean only that the cached token went stale: fetch a fresh
+  // one and try once more before telling the user to sign in (#88).
+  try {
+    return await send(user, endpoint, options, false);
+  } catch (error) {
+    if (error?.status !== 401) throw error;
+    return send(user, endpoint, options, true);
+  }
+}
+
+async function send(user, endpoint, options, forceRefresh) {
+  const token = await user.getIdToken(forceRefresh);
 
   const headers = new Headers(options.headers);
 

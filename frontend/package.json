@@ -34,7 +34,8 @@
     "test:live-results": "node --test tests/live-results.test.mjs",
     "test:lazy-charts": "node --test tests/lazy-charts.test.mjs",
     "test:menu-focusout": "node --test tests/menu-focusout.test.mjs",
-    "test:auth-errors": "node --test tests/auth-errors.test.mjs"
+    "test:auth-errors": "node --test tests/auth-errors.test.mjs",
+    "test:expired-session": "node --test tests/expired-session.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
