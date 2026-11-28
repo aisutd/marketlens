@@ -64,6 +64,12 @@ export default function Login() {
         );
       } else if (error.code === "auth/invalid-email") {
         setError("Please enter a valid email address.");
+      } else if (error.code === "auth/network-request-failed") {
+        // Offline or Firebase unreachable: say so, so the user doesn't
+        // think their details are wrong (#92).
+        setError(
+          "Couldn't reach the sign-in service. Check your connection and try again."
+        );
       } else {
         setError(
           "Unable to sign in. Please try again."

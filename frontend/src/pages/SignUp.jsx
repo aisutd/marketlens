@@ -57,6 +57,11 @@ export default function SignUp() {
         setError("Please enter a valid email address.");
       } else if (err.code === "auth/weak-password") {
         setError("Please choose a stronger password.");
+      } else if (err.code === "auth/network-request-failed") {
+        // Offline or Firebase unreachable (#92).
+        setError(
+          "Couldn't reach the sign-in service. Check your connection and try again."
+        );
       } else {
         setError("Unable to create your account. Please try again.");
       }
