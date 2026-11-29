@@ -1009,6 +1009,7 @@ export default function App() {
                     ) : (
                       <SalesForecastOverview
                         forecast={forecast}
+                        setForecast={setForecast}
                       />
                     )}
 

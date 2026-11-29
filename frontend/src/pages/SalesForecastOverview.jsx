@@ -1,10 +1,12 @@
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   CircleHelp,
+  Info,
+  RotateCcw,
 } from "lucide-react";
 
 import InfoDialog from "../components/InfoDialog";
@@ -26,6 +28,8 @@ import { primaryButton } from "../lib/buttons";
 import MetricCard, { RangeText } from "../components/MetricCard";
 import { cardHover } from "../lib/cards";
 import ChartPanel from "../components/ChartPanel";
+import SignInAgainLink from "../components/SignInAgainLink";
+import { predictYearly } from "../services/forecastingApi";
 
 // ========================================
 // COLORS AND STYLES
@@ -1117,6 +1121,7 @@ function AboutForecast({ notes }) {
 
 export default function SalesForecastOverview({
   forecast,
+  setForecast,
 }) {
   const monthly =
     forecast?.type === "existing"
@@ -1131,6 +1136,57 @@ export default function SalesForecastOverview({
   const [timeframe, setTimeframe] = useState(
     () => (monthly ? "monthly" : "yearly")
   );
+
+  const [retrying, setRetrying] = useState(false);
+  const [infoHovered, setInfoHovered] = useState(false);
+  const [infoPinned, setInfoPinned] = useState(false);
+  const infoRegionRef = useRef(null);
+  const infoOpen = !yearly && (infoHovered || infoPinned);
+
+  function showYearlyInfo(event) {
+    if (!yearly && event.pointerType !== "touch") {
+      setInfoHovered(true);
+    }
+  }
+
+  // The information panel also works by tap or keyboard. Escape and
+  // clicking outside dismiss it without changing the selected forecast.
+  useEffect(() => {
+    if (!infoOpen) return;
+
+    function dismiss() {
+      setInfoHovered(false);
+      setInfoPinned(false);
+    }
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") dismiss();
+    }
+
+    function onPointerDown(event) {
+      if (!infoRegionRef.current?.contains(event.target)) dismiss();
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [infoOpen]);
+  const retryInFlight = useRef(false);
+  const retryButtonRef = useRef(null);
+  const monthlyButtonRef = useRef(null);
+  const restoreFocus = useRef(false);
+
+  const yearlyError = forecast?.yearlyError;
+  const yearlyMessage = yearlyError?.message;
+  const missingHistory = yearlyMessage?.match(
+    /Need the product's (\d{4}) figures to forecast (\d{4})/i
+  );
+  const yearlyExplanation = missingHistory
+    ? `This product has no ${missingHistory[1]} sales data for a ${missingHistory[2]} forecast.`
+    : yearlyMessage || "No yearly forecast was returned. Run the analysis again to check availability.";
 
   const hasForecast = Boolean(
     monthly || yearly
@@ -1160,6 +1216,60 @@ export default function SalesForecastOverview({
     forecast?.productId ||
     monthly?.product_id ||
     yearly?.product_id;
+
+  const canRetryYearly = Boolean(
+    !yearly && productId && yearlyError?.retryable && setForecast
+  );
+
+  // Keep keyboard focus in the timeframe controls when a retry succeeds.
+  useLayoutEffect(() => {
+    if (yearly && restoreFocus.current) {
+      restoreFocus.current = false;
+      monthlyButtonRef.current?.focus();
+    }
+  }, [yearly]);
+
+  async function retryYearly() {
+    if (!canRetryYearly || retryInFlight.current) return;
+
+    retryInFlight.current = true;
+    setRetrying(true);
+
+    try {
+      const result = await predictYearly(productId);
+      if (!result?.predictions) {
+        throw new Error("No yearly forecast was returned.");
+      }
+
+      setInfoHovered(false);
+      setInfoPinned(false);
+      restoreFocus.current =
+        document.activeElement === retryButtonRef.current;
+
+      setForecast((previous) =>
+        previous === forecast
+          ? { ...previous, yearly: result, yearlyError: null }
+          : previous
+      );
+    } catch (error) {
+      setForecast((previous) =>
+        previous === forecast
+          ? {
+              ...previous,
+              yearlyError: {
+                message: error?.message || "Yearly forecast is unavailable.",
+                retryable: error?.retryable ?? true,
+                kind: error?.kind ?? null,
+                status: error?.status ?? null,
+              },
+            }
+          : previous
+      );
+    } finally {
+      retryInFlight.current = false;
+      setRetrying(false);
+    }
+  }
 
   const period =
     activeTimeframe === "monthly"
@@ -1255,49 +1365,139 @@ export default function SalesForecastOverview({
             </p>
           </div>
 
-          <div
-            role="radiogroup"
-            aria-label="Forecast timeframe"
-            onKeyDown={handleRadioGroupKeyDown}
-            className="flex border border-ink bg-card p-1"
-          >
-            <button
-              type="button"
-              disabled={!monthly}
-              {...radioProps(
-                activeTimeframe === "monthly"
-              )}
-              onClick={() =>
-                setTimeframe("monthly")
-              }
-              className={
-                "px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-40 " +
-                (activeTimeframe === "monthly"
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-surface-warm")
-              }
+          <div className="flex min-w-0 max-w-sm flex-col items-start sm:items-end">
+            <div
+              ref={infoRegionRef}
+              className="relative flex items-center gap-2"
+              onPointerLeave={() => setInfoHovered(false)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setInfoPinned(false);
+                }
+              }}
             >
-              Monthly
-            </button>
+              <div
+                role="radiogroup"
+                aria-label="Forecast timeframe"
+                aria-describedby={!yearly ? "yearly-forecast-explanation" : undefined}
+                onKeyDown={handleRadioGroupKeyDown}
+                className="flex border border-ink bg-card p-1"
+              >
+                <button
+                  type="button"
+                  ref={monthlyButtonRef}
+                  disabled={!monthly}
+                  {...radioProps(
+                    activeTimeframe === "monthly"
+                  )}
+                  onClick={() => setTimeframe("monthly")}
+                  onPointerEnter={() => setInfoHovered(false)}
+                  className={
+                    "px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-40 " +
+                    (activeTimeframe === "monthly"
+                      ? "bg-primary text-primary-foreground"
+                      : "hover:bg-surface-warm")
+                  }
+                >
+                  Monthly
+                </button>
 
-            <button
-              type="button"
-              disabled={!yearly}
-              {...radioProps(
-                activeTimeframe === "yearly"
+                <div
+                  onPointerEnter={showYearlyInfo}
+                  className={!yearly ? "flex cursor-not-allowed" : "flex"}
+                >
+                  <button
+                    type="button"
+                    disabled={!yearly}
+                    aria-describedby={!yearly ? "yearly-forecast-explanation" : undefined}
+                    {...radioProps(
+                      activeTimeframe === "yearly"
+                    )}
+                    onClick={() => setTimeframe("yearly")}
+                    className={
+                      "px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none " +
+                      (activeTimeframe === "yearly"
+                        ? "bg-primary text-primary-foreground"
+                        : "hover:bg-surface-warm")
+                    }
+                  >
+                    Yearly
+                  </button>
+                </div>
+              </div>
+
+              {!yearly && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Why is the yearly forecast unavailable?"
+                    aria-expanded={infoOpen}
+                    aria-controls="yearly-forecast-info"
+                    aria-describedby="yearly-forecast-explanation"
+                    onPointerEnter={showYearlyInfo}
+                    onClick={() => {
+                      if (infoPinned) {
+                        setInfoPinned(false);
+                        setInfoHovered(false);
+                      } else {
+                        setInfoPinned(true);
+                      }
+                    }}
+                    className="inline-flex size-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                  >
+                    <Info size={18} aria-hidden="true" />
+                  </button>
+
+                  <div
+                    id="yearly-forecast-info"
+                    className={
+                      infoOpen
+                        ? "absolute left-0 top-full z-20 w-72 max-w-full pt-2 sm:left-auto sm:right-0 sm:max-w-[calc(100vw-3rem)]"
+                        : "sr-only"
+                    }
+                  >
+                    <div className="border border-ink bg-card p-4 text-sm shadow-offset">
+                      <p className="font-semibold text-foreground">
+                        Yearly forecast unavailable
+                      </p>
+                      <p
+                        id="yearly-forecast-explanation"
+                        role="status"
+                        className="mt-2 leading-6 text-muted-foreground"
+                      >
+                        {yearlyExplanation}
+                      </p>
+                    </div>
+                  </div>
+                </>
               )}
-              onClick={() =>
-                setTimeframe("yearly")
-              }
-              className={
-                "px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-40 " +
-                (activeTimeframe === "yearly"
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-surface-warm")
-              }
-            >
-              Yearly
-            </button>
+            </div>
+
+            {!yearly && (canRetryYearly || yearlyError?.kind === "auth") && (
+              <div className="mt-3 text-sm leading-6 text-muted-foreground sm:text-right">
+                {yearlyError?.kind === "auth" && (
+                  <p className="mt-2"><SignInAgainLink /></p>
+                )}
+
+                {canRetryYearly && (
+                  <button
+                    ref={retryButtonRef}
+                    type="button"
+                    onClick={retryYearly}
+                    aria-disabled={retrying || undefined}
+                    className={
+                      "mt-3 inline-flex min-h-10 items-center gap-2 rounded-md border border-ink bg-background px-4 py-2 " +
+                      "font-semibold text-foreground transition-colors hover:bg-secondary " +
+                      "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary " +
+                      "aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                    }
+                  >
+                    <RotateCcw size={16} aria-hidden="true" />
+                    {retrying ? "Trying again..." : "Retry yearly forecast"}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </section>
 

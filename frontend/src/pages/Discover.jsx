@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -132,6 +131,22 @@ export default function Discover({
             ? yearlyResult.value
             : null;
 
+        // Preserve yearly forecast errors for Issue #87.
+        const yearlyError =
+          yearlyResult.status === "rejected"
+            ? {
+                message:
+                  yearlyResult.reason?.message ||
+                  "Yearly forecast is unavailable.",
+                retryable:
+                  yearlyResult.reason?.retryable ?? true,
+                kind:
+                  yearlyResult.reason?.kind ?? null,
+                status:
+                  yearlyResult.reason?.status ?? null,
+              }
+            : null;
+
         // Both failed: pass on the real reason (not found, offline,
         // timed out) rather than a generic one.
         if (monthly === null && yearly === null) {
@@ -158,6 +173,7 @@ export default function Discover({
           launch: null,
           monthly,
           yearly,
+          yearlyError,
           notCovered: false,
         });
 
