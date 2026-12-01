@@ -26,4 +26,11 @@ export default defineConfig({
       },
     },
   },
+
+  // The root Dockerfile serves the build with `vite preview` (which reuses
+  // server.proxy above). Without this, preview rejects any Host header
+  // other than localhost, so a deployed domain would get a 403.
+  preview: {
+    allowedHosts: true,
+  },
 });

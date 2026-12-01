@@ -150,6 +150,7 @@ marketlens/
 ├── frontend/
 ├── product_success/
 ├── sales_forecast/
+├── Dockerfile
 ├── docker-compose.yml
 └── README.md
 ```
@@ -199,6 +200,36 @@ See the [Sales Forecasting README](sales_forecast/README.md) for model tests, AP
 
 ### Docker
 
-The root `docker-compose.yml` currently defines a placeholder development container. It does not start the frontend or either backend API.
+The root `Dockerfile` builds the website into a single image and serves it with `vite preview` on port `8080` (or `$PORT` when set). `vite preview` reuses the proxy in [`frontend/vite.config.js`](frontend/vite.config.js), so `/api` and `/api/forecasting` are forwarded to the two live Cloud Run APIs just as they are in `npm run dev`. The image contains no model files and runs neither API itself. See [AIM submission build](#aim-submission-build) for the steps.
 
-Use the component-specific instructions to run the application locally.
+`product_success/Dockerfile` and `sales_forecast/Dockerfile` build the two APIs, but they don't build from a fresh clone: they need model files that are not in git. Restore those first, as each component's README describes.
+
+The root `docker-compose.yml` is a placeholder development container. It does not start the frontend or either backend API.
+
+## AIM submission build
+
+From the repository root:
+
+1. Add the Firebase web config, which Vite reads at build time:
+
+   ```bash
+   cp frontend/.env.example frontend/.env.local
+   ```
+
+   Fill in the six `VITE_FIREBASE_*` values. Leave `VITE_MARKETLENS_API_URL` and `VITE_FORECASTING_API_URL` unset, so the app calls `/api` and the proxy forwards those calls. The image also builds without this file, but then sign-in is unavailable, and scoring and forecasting need a signed-in user.
+
+2. Build and run the image:
+
+   ```bash
+   docker build -t marketlens .
+   docker run --rm -p 8080:8080 marketlens
+   ```
+
+   Open `http://localhost:8080`. To listen on another port, set `PORT`, for example `docker run --rm -e PORT=9000 -p 9000:9000 marketlens`.
+
+The container needs outbound internet access to reach the two APIs:
+
+- Scoring: `https://marketlens-api-643561615020.us-central1.run.app/`
+- Forecasting: `https://marketlens-api-487300511969.us-central1.run.app/`
+
+When the image is deployed under a domain other than `localhost`, add that domain to the Firebase project's **Authentication → Settings → Authorized domains**, or sign-in will fail.
