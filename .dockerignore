@@ -1,0 +1,9 @@
+# The root image builds only the frontend; send nothing else.
+# frontend/.env.local is kept on purpose: Vite reads the Firebase
+# config from it at build time.
+*
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
