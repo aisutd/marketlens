@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="#overview">Overview</a> ·
+  <a href="#my-contributions">My Contributions</a> ·
   <a href="#features">Features</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#getting-started">Getting Started</a> ·
@@ -19,6 +20,18 @@
 MarketLens helps Amazon sellers evaluate product opportunities before investing in inventory.
 
 The platform combines machine learning, opportunity scoring, and financial forecasting to help users assess product potential, understand market factors, and estimate launch performance.
+
+## My Contributions
+
+MarketLens was developed collaboratively by the AIS team at UT Dallas. This fork highlights my individual contributions to the project, spanning frontend development, product experience, and backend security.
+
+- **Frontend development and UI/UX:** Implemented the React dashboard, redesigned the landing page and navigation, and improved the product discovery and opportunity scoring experience. ([PR #5](https://github.com/aisutd/marketlens/pull/5), [#12](https://github.com/aisutd/marketlens/pull/12), [#16](https://github.com/aisutd/marketlens/pull/16), [#18](https://github.com/aisutd/marketlens/pull/18))
+- **Financial forecasting:** Integrated forecasting APIs, developed interactive financial visualizations and 12- and 24-month forecast comparisons, and refined the launch feasibility experience with scenario inputs and forecast disclaimers. ([PR #12](https://github.com/aisutd/marketlens/pull/12), [#15](https://github.com/aisutd/marketlens/pull/15), [#18](https://github.com/aisutd/marketlens/pull/18))
+- **Authentication and account features:** Standardized login and registration interfaces, implemented account profiles, and added browser-local saved product analyses. ([PR #55](https://github.com/aisutd/marketlens/pull/55), [#56](https://github.com/aisutd/marketlens/pull/56))
+- **Backend security:** Protected forecasting endpoints with server-side Firebase ID token verification, integrated authenticated frontend requests, and implemented per-user API rate limiting. ([PR #64](https://github.com/aisutd/marketlens/pull/64), [#65](https://github.com/aisutd/marketlens/pull/65))
+- **Performance and reliability:** Replaced the public ML-powered demo with an interactive client-side preview to eliminate demo scoring API requests. Added accessible yearly forecast error feedback, retry functionality, and regression tests. ([PR #67](https://github.com/aisutd/marketlens/pull/67), [#105](https://github.com/aisutd/marketlens/pull/105))
+
+**Contribution history:** [My commits](https://github.com/aisutd/marketlens/commits/main/?author=arthurholobaugh) · [My pull requests](https://github.com/aisutd/marketlens/pulls?q=is%3Apr+author%3Aarthurholobaugh) · [Original AIS repository](https://github.com/aisutd/marketlens)
 
 ## Features
 
