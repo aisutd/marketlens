@@ -132,9 +132,12 @@ The sales forecasting service provides launch, monthly, and yearly financial pre
 
 Predictions include estimated sales, revenue, profit, margins, ROI, and break-even performance.
 
+The forecasting API is deployed on Google Cloud Run.
+
+- [API Documentation](https://marketlens-api-487300511969.us-central1.run.app/docs)
 - [Sales Forecasting Developer Guide](sales_forecast/README.md)
 
-The service runs locally on port `8000` by default. Follow its developer guide to configure dependencies, restore model files, and start the API.
+Local development requires the appropriate Python dependencies, restored model files, and authentication configuration for protected endpoints. Follow its developer guide to run the API locally.
 
 **Data limitations:** Financial forecasting models were trained using simulated sales, cost, and historical data derived from an Amazon product dataset. Reported error ranges are based on held-out model evaluations and are not guaranteed confidence intervals. Real-world forecasting accuracy has not been established.
 

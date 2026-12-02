@@ -182,6 +182,11 @@ How to read these scores:
 
 ## FastAPI backend
 
+The forecasting API is served by a FastAPI app on Google Cloud Run.
+
+- Live API: https://marketlens-api-487300511969.us-central1.run.app
+- Interactive docs: https://marketlens-api-487300511969.us-central1.run.app/docs
+
 The API wraps `MarketLensPredictor` and `ProductInput` without retraining models or duplicating prediction logic. It serves the committed 34 models and catalogue. Models and history are loaded once per server process during startup; missing required files cause startup to fail. There is no database or frontend to start.
 
 ### Install and run
@@ -208,6 +213,25 @@ Open `/docs` on your running server for Swagger UI, `/redoc` for ReDoc, and `/op
 
 ```bash
 curl http://localhost:8000/health
+```
+
+### Deploy
+
+The live API runs on Google Cloud Run (`us-central1`) from the `Dockerfile` in this folder: one vCPU, 1 GiB of memory, at most two instances, one uvicorn worker, CPU only. The image holds the 34 models in `models/final/` and the data files the predictor reads, so restore them first (see "Getting the data and models"). `.gcloudignore` uploads only what the Dockerfile copies.
+
+From the repository root:
+
+```bash
+gcloud run deploy marketlens-api --source sales_forecast --region us-central1 --cpu 1 --memory 1Gi --max-instances 2 --allow-unauthenticated --update-env-vars FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID
+```
+
+Set `MARKETLENS_CORS_ORIGINS` as described in "Install and run" if a browser calls the API directly. Cloud Run sets `PORT`, and the container listens on it (8080 by default). Check a deployment with `curl https://marketlens-api-487300511969.us-central1.run.app/health`, which reports the number of loaded models.
+
+To build and run the same image locally (then open http://localhost:8080/docs):
+
+```bash
+docker build --platform linux/amd64 -t marketlens-api sales_forecast
+docker run --rm -p 8080:8080 marketlens-api
 ```
 
 ### Endpoints
