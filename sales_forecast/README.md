@@ -222,10 +222,10 @@ The live API runs on Google Cloud Run (`us-central1`) from the `Dockerfile` in t
 From the repository root:
 
 ```bash
-gcloud run deploy marketlens-api --source sales_forecast --region us-central1 --cpu 1 --memory 1Gi --max-instances 2 --allow-unauthenticated --update-env-vars FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID
+gcloud run deploy marketlens-api --source sales_forecast --region us-central1 --cpu 1 --memory 1Gi --max-instances 2 --allow-unauthenticated --update-env-vars FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID,MARKETLENS_CORS_ORIGINS=http://localhost:5173
 ```
 
-Set `MARKETLENS_CORS_ORIGINS` as described in "Install and run" if a browser calls the API directly. Cloud Run sets `PORT`, and the container listens on it (8080 by default). Check a deployment with `curl https://marketlens-api-487300511969.us-central1.run.app/health`, which reports the number of loaded models.
+`FIREBASE_PROJECT_ID` is the Firebase project that issues the frontend's tokens. `MARKETLENS_CORS_ORIGINS` lists the browser origins allowed to call the API directly (see "Install and run"); the website's proxy calls it server-side, so it needs no entry there. Cloud Run sets `PORT`, and the container listens on it (8080 by default). Check a deployment with `curl https://marketlens-api-487300511969.us-central1.run.app/health`, which reports the number of loaded models.
 
 To build and run the same image locally (then open http://localhost:8080/docs):
 
